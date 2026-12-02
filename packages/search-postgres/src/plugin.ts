@@ -1,19 +1,18 @@
 import { definePlugin, type PluginContext } from "emdash";
-import { SEARCHED_COLLECTIONS, toIndexEntry } from "../search/entries";
+import { toIndexEntry } from "./entries";
+import type { SearchCollection, SearchOptions } from "./options";
 import {
 	deleteSearchEntry,
 	getSearchDb,
 	type IndexEntry,
 	resyncSearchIndex,
 	upsertSearchEntry,
-} from "../search/resync";
+} from "./resync";
 
 const NIGHTLY_TASK = "search-nightly-resync";
 const NIGHTLY_UTC = "0 3 * * *";
 const PAGE_SIZE = 100;
 const BOOT_RETRY_MS = 30_000;
-
-const searched = new Set<string>(SEARCHED_COLLECTIONS);
 
 type Content = NonNullable<PluginContext["content"]>;
 type Taxonomies = NonNullable<PluginContext["taxonomies"]>;
@@ -25,19 +24,22 @@ function access(ctx: PluginContext): { content: Content; taxonomies: Taxonomies 
 	return { content, taxonomies };
 }
 
-async function collectEntries(ctx: PluginContext): Promise<IndexEntry[]> {
+async function collectEntries(
+	ctx: PluginContext,
+	{ collections, taxonomy }: SearchOptions,
+): Promise<IndexEntry[]> {
 	const { content, taxonomies } = access(ctx);
 	const entries: IndexEntry[] = [];
-	for (const collection of SEARCHED_COLLECTIONS) {
+	for (const collection of collections) {
 		let cursor: string | undefined;
 		do {
-			const page = await content.list(collection, {
+			const page = await content.list(collection.name, {
 				where: { status: "published" },
 				limit: PAGE_SIZE,
 				...(cursor && { cursor }),
 			});
 			for (const item of page.items) {
-				const terms = await taxonomies.getEntryTerms(collection, item.id, { taxonomy: "tag" });
+				const terms = await taxonomies.getEntryTerms(collection.name, item.id, { taxonomy });
 				const entry = toIndexEntry(collection, item, terms);
 				if (entry) entries.push(entry);
 			}
@@ -45,6 +47,13 @@ async function collectEntries(ctx: PluginContext): Promise<IndexEntry[]> {
 		} while (cursor);
 	}
 	return entries;
+}
+
+function findCollection(
+	{ collections }: SearchOptions,
+	name: string,
+): SearchCollection | undefined {
+	return collections.find((collection) => collection.name === name);
 }
 
 function errorClass(error: unknown): string {
@@ -61,29 +70,42 @@ async function attempt(ctx: PluginContext, what: string, work: () => Promise<voi
 	}
 }
 
-async function fullResync(ctx: PluginContext): Promise<boolean> {
-	const run = () => resyncSearchIndex(getSearchDb(), () => collectEntries(ctx));
+async function fullResync(ctx: PluginContext, options: SearchOptions): Promise<boolean> {
+	const run = () => resyncSearchIndex(getSearchDb(), () => collectEntries(ctx, options));
 	return (await attempt(ctx, "resync", run)) || (await attempt(ctx, "resync retry", run));
 }
 
-async function syncEntry(ctx: PluginContext, collection: string, id: string): Promise<void> {
-	if (!searched.has(collection)) return;
+async function syncEntry(
+	ctx: PluginContext,
+	options: SearchOptions,
+	collectionName: string,
+	id: string,
+): Promise<void> {
+	const collection = findCollection(options, collectionName);
+	if (!collection) return;
 	await attempt(ctx, "entry sync", async () => {
 		const { content, taxonomies } = access(ctx);
-		const item = await content.get(collection, id);
-		const terms = item ? await taxonomies.getEntryTerms(collection, id, { taxonomy: "tag" }) : [];
+		const item = await content.get(collection.name, id);
+		const terms = item
+			? await taxonomies.getEntryTerms(collection.name, id, { taxonomy: options.taxonomy })
+			: [];
 		const entry = item ? toIndexEntry(collection, item, terms) : null;
 		if (entry) await upsertSearchEntry(getSearchDb(), entry);
-		else await deleteSearchEntry(getSearchDb(), collection, id);
+		else await deleteSearchEntry(getSearchDb(), collection.name, id);
 	});
 }
 
-async function removeEntry(ctx: PluginContext, collection: string, id: string): Promise<void> {
-	if (!searched.has(collection)) return;
+async function removeEntry(
+	ctx: PluginContext,
+	options: SearchOptions,
+	collection: string,
+	id: string,
+): Promise<void> {
+	if (!findCollection(options, collection)) return;
 	await attempt(ctx, "entry delete", () => deleteSearchEntry(getSearchDb(), collection, id));
 }
 
-export function createPlugin() {
+export function createPlugin(options: SearchOptions) {
 	let queue: Promise<unknown> = Promise.resolve();
 	let pendingFull: Promise<boolean> | undefined;
 	let booted = false;
@@ -100,7 +122,7 @@ export function createPlugin() {
 		if (pendingFull) return pendingFull;
 		const job = enqueue(() => {
 			pendingFull = undefined;
-			return fullResync(ctx);
+			return fullResync(ctx, options);
 		});
 		pendingFull = job;
 		return job;
@@ -115,7 +137,7 @@ export function createPlugin() {
 	const changed = (
 		event: { content: Record<string, unknown>; collection: string },
 		ctx: PluginContext,
-	) => enqueue(() => syncEntry(ctx, event.collection, String(event.content.id)));
+	) => enqueue(() => syncEntry(ctx, options, event.collection, String(event.content.id)));
 
 	return definePlugin({
 		id: "search-sync",
@@ -131,7 +153,7 @@ export function createPlugin() {
 			"content:afterUnpublish": changed,
 			"content:afterRestore": changed,
 			"content:afterDelete": (event, ctx) =>
-				enqueue(() => removeEntry(ctx, event.collection, event.id)),
+				enqueue(() => removeEntry(ctx, options, event.collection, event.id)),
 			cron: async (_event, ctx) => {
 				booted = (await resyncAll(ctx)) || booted;
 			},

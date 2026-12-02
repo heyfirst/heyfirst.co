@@ -2,11 +2,28 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { PluginContentItem as ContentItem, PluginContext } from "emdash";
 import { Kysely, PostgresDialect, sql } from "kysely";
 import pg from "pg";
-import { createPlugin } from "../src/emdash-plugins/search-sync";
-import { toIndexEntry } from "../src/search/entries";
-import { migrateDown, migrateUp } from "../src/search/migrate";
-import { searchEntries } from "../src/search/query";
-import { closeSearchDb, type IndexEntry, resyncSearchIndex } from "../src/search/resync";
+import {
+	closeSearchDb,
+	createPlugin,
+	type IndexEntry,
+	migrateDown,
+	migrateUp,
+	resyncSearchIndex,
+	type SearchOptions,
+	searchEntries as searchWith,
+	searchPostgres,
+	toIndexEntry,
+} from "@heyfirst/search-postgres";
+import { searchOptions } from "../src/search.config";
+
+const searchEntries = (
+	db: Kysely<unknown>,
+	query: Parameters<typeof searchWith>[1],
+	options: SearchOptions = searchOptions,
+) => searchWith(db, query, options);
+
+const [postCollection] = searchOptions.collections;
+if (!postCollection) throw new Error("site search options have no collection");
 
 const adminUrl = process.env.DATABASE_URL;
 const scratchName = `search_test_${process.pid}`;
@@ -228,9 +245,9 @@ function item(over: Partial<ContentItem> & { data: Record<string, unknown> }): C
 }
 
 test("toIndexEntry skips drafts and flattens the Portable Text body", () => {
-	expect(toIndexEntry("post", item({ status: "draft", data: {} }), [])).toBeNull();
+	expect(toIndexEntry(postCollection, item({ status: "draft", data: {} }), [])).toBeNull();
 	const built = toIndexEntry(
-		"post",
+		postCollection,
 		item({
 			data: {
 				title: "T",
@@ -282,7 +299,7 @@ function pluginHarness(items: Record<string, ContentItem>) {
 		taxonomies: { getEntryTerms: async () => [] },
 		log: { error: (message: string) => errors.push(message) },
 	} as unknown as PluginContext;
-	const hooks = createPlugin().hooks;
+	const hooks = createPlugin(searchOptions).hooks;
 	const run = async (name: keyof typeof hooks, event: unknown) => {
 		const hook = hooks[name];
 		if (!hook || typeof hook === "function") throw new Error(`no ${String(name)} hook`);
@@ -391,7 +408,7 @@ test("a failed full resync logs its error class and retries once", async () => {
 			if (calls === 1) throw new TypeError("schema search does not exist");
 			return { items: [], hasMore: false };
 		};
-		const hook = createPlugin().hooks.cron;
+		const hook = createPlugin(searchOptions).hooks.cron;
 		if (!hook || typeof hook === "function") throw new Error("no cron hook");
 		await (hook.handler as (event: unknown, ctx: PluginContext) => unknown)({}, ctx);
 		expect(errors).toEqual(["search resync failed"]);
@@ -401,4 +418,66 @@ test("a failed full resync logs its error class and retries once", async () => {
 		if (savedUrl === undefined) delete process.env.DATABASE_URL;
 		else process.env.DATABASE_URL = savedUrl;
 	}
+});
+
+const notes: SearchOptions = {
+	collections: [
+		{
+			name: "note",
+			urlPrefix: "/notes/",
+			fields: { title: "heading", description: "summary", body: "content", publishedAt: "date" },
+		},
+	],
+	taxonomy: "topic",
+};
+
+test("collections, fields, URL prefixes and taxonomy come from the options", () =>
+	withScratchDatabase(async () => {
+		const noteItem = item({
+			id: "n1",
+			slug: "first-note",
+			type: "note",
+			data: {
+				heading: "Okapi notes",
+				summary: "S",
+				date: "2026-04-01",
+				content: body("okapi field"),
+			},
+		});
+		const seen: { collection: string; taxonomy: string | undefined }[] = [];
+		const ctx = {
+			content: {
+				get: async () => noteItem,
+				list: async (collection: string) => ({
+					items: collection === "note" ? [noteItem] : [],
+					hasMore: false,
+				}),
+			},
+			taxonomies: {
+				getEntryTerms: async (collection: string, _id: string, o: { taxonomy?: string }) => {
+					seen.push({ collection, taxonomy: o.taxonomy });
+					return [{ slug: "wild", label: "Wild" }];
+				},
+			},
+			log: { error: () => {} },
+		} as unknown as PluginContext;
+
+		const hook = createPlugin(notes).hooks["plugin:activate"];
+		if (!hook || typeof hook === "function") throw new Error("no activate hook");
+		await resyncSearchIndex(db, []);
+		await (hook.handler as (event: unknown, ctx: PluginContext) => unknown)({}, ctx);
+
+		const { results, tags } = await searchEntries(db, { query: "okapi" }, notes);
+		expect(results.map((hit) => [hit.collection, hit.url, hit.title])).toEqual([
+			["note", "/notes/first-note/", "Okapi notes"],
+		]);
+		expect(tags.map((tag) => tag.slug)).toEqual(["wild"]);
+		expect(seen).toEqual([{ collection: "note", taxonomy: "topic" }]);
+	}));
+
+test("the descriptor keeps the plugin id and carries the options as plain data", () => {
+	const descriptor = searchPostgres(searchOptions);
+	expect(descriptor.id).toBe("search-sync");
+	expect(descriptor.format).toBe("native");
+	expect(descriptor.options).toEqual(JSON.parse(JSON.stringify(searchOptions)));
 });

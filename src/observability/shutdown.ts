@@ -12,7 +12,7 @@ export const shutdown = async (): Promise<void> => {
 	const drain = (async () => {
 		await tracing?.shutdown();
 		await telemetry.flush();
-		const { closeSearchDb } = await import("../search/resync.ts");
+		const { closeSearchDb } = await import("@heyfirst/search-postgres");
 		await closeSearchDb();
 	})();
 	await Promise.race([drain.catch(() => {}), Bun.sleep(HARD_TIMEOUT_MS)]);

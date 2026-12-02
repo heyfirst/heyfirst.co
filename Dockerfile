@@ -32,7 +32,6 @@ COPY package.json ./
 COPY packages ./packages
 COPY docker-entrypoint.sh docker-preload.ts ./
 COPY scripts/migrate.ts ./scripts/migrate.ts
-COPY src/search ./src/search
 COPY src/observability ./src/observability
 RUN mkdir -p /data/uploads /data/sessions && chown bun:bun /data/uploads /data/sessions && chmod +x docker-entrypoint.sh
 USER bun

@@ -9,6 +9,7 @@
         "@astrojs/react": "7.1.9",
         "@astrojs/rss": "4.0.19",
         "@heyfirst/analytics": "workspace:*",
+        "@heyfirst/search-postgres": "workspace:*",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
         "@opentelemetry/instrumentation": "^0.301.2",
@@ -46,6 +47,17 @@
     "packages/analytics": {
       "name": "@heyfirst/analytics",
       "version": "1.0.0",
+      "peerDependencies": {
+        "emdash": "*",
+      },
+    },
+    "packages/search-postgres": {
+      "name": "@heyfirst/search-postgres",
+      "version": "1.0.0",
+      "dependencies": {
+        "kysely": "0.29.9",
+        "pg": "8.23.1",
+      },
       "peerDependencies": {
         "emdash": "*",
       },
@@ -295,6 +307,8 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@heyfirst/analytics": ["@heyfirst/analytics@workspace:packages/analytics"],
+
+    "@heyfirst/search-postgres": ["@heyfirst/search-postgres@workspace:packages/search-postgres"],
 
     "@hono/node-server": ["@hono/node-server@2.1.9", "", { "peerDependencies": { "hono": "^4 || ^5.0.0-0" } }, "sha512-Sk4NQd3GFY0WZWCzndwFMPwJhtD0y9qjsQ+pjID0/03nK9pxyBCUoUHCho8QYBLBVhi0ssL8UkNPHqbgSOFPIQ=="],
 

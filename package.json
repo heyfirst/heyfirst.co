@@ -31,6 +31,7 @@
 	},
 	"dependencies": {
 		"@heyfirst/analytics": "workspace:*",
+		"@heyfirst/search-postgres": "workspace:*",
 		"@astrojs/node": "11.1.13",
 		"@astrojs/react": "7.1.9",
 		"@astrojs/rss": "4.0.19",

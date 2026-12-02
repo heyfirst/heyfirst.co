@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import node from "@astrojs/node";
 import { analytics } from "@heyfirst/analytics";
+import { searchPostgres } from "@heyfirst/search-postgres";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, sessionDrivers } from "astro/config";
@@ -11,6 +12,7 @@ import webmanifest from "astro-webmanifest";
 import emdash, { local } from "emdash/astro";
 import { postgres } from "emdash/db";
 import { loadEnv } from "vite";
+import { searchOptions } from "./src/search.config";
 import { expressiveCodeOptions, siteConfig } from "./src/site.config";
 
 // Bun loads .env for itself but not for the node process that runs astro, so read it here too.
@@ -47,14 +49,7 @@ export default defineConfig({
 			toolbar: "client",
 			middleware: { outer: "./src/observability/request-span.ts" },
 			plugins: [
-				{
-					id: "search-sync",
-					version: "1.0.0",
-					entrypoint: fileURLToPath(
-						new URL("./src/emdash-plugins/search-sync.ts", import.meta.url),
-					),
-					format: "native",
-				},
+				searchPostgres(searchOptions),
 				analytics({
 					src: "https://umami.heyfirst.co/widget.js",
 					websiteId: "df6c623c-e7f0-4933-8a43-1f6cb5043c9e",
