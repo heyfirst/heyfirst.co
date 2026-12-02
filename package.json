@@ -1,6 +1,9 @@
 {
 	"name": "heyfirst-astro",
 	"version": "6.1.1",
+	"workspaces": [
+		"packages/*"
+	],
 	"scripts": {
 		"astro:dev": "astro dev",
 		"dev": "portless",
@@ -27,6 +30,7 @@
 		"format:check": "biome format ."
 	},
 	"dependencies": {
+		"@heyfirst/analytics": "workspace:*",
 		"@astrojs/node": "11.1.13",
 		"@astrojs/react": "7.1.9",
 		"@astrojs/rss": "4.0.19",

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import node from "@astrojs/node";
+import { analytics } from "@heyfirst/analytics";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, sessionDrivers } from "astro/config";
@@ -54,6 +55,12 @@ export default defineConfig({
 					),
 					format: "native",
 				},
+				analytics({
+					src: "https://umami.heyfirst.co/widget.js",
+					websiteId: "df6c623c-e7f0-4933-8a43-1f6cb5043c9e",
+					domains: "heyfirst.co",
+					enabled: process.env.NODE_ENV === "production",
+				}),
 			],
 		}),
 		webmanifest({
