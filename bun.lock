@@ -9,6 +9,7 @@
         "@astrojs/react": "7.1.9",
         "@astrojs/rss": "4.0.19",
         "@heyfirst/analytics": "workspace:*",
+        "@heyfirst/post-blocks": "workspace:*",
         "@heyfirst/search-postgres": "workspace:*",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
@@ -48,6 +49,14 @@
       "name": "@heyfirst/analytics",
       "version": "1.0.0",
       "peerDependencies": {
+        "emdash": "*",
+      },
+    },
+    "packages/post-blocks": {
+      "name": "@heyfirst/post-blocks",
+      "version": "1.0.0",
+      "peerDependencies": {
+        "astro": "*",
         "emdash": "*",
       },
     },
@@ -307,6 +316,8 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@heyfirst/analytics": ["@heyfirst/analytics@workspace:packages/analytics"],
+
+    "@heyfirst/post-blocks": ["@heyfirst/post-blocks@workspace:packages/post-blocks"],
 
     "@heyfirst/search-postgres": ["@heyfirst/search-postgres@workspace:packages/search-postgres"],
 

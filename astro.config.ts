@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import node from "@astrojs/node";
-import { analytics } from "@heyfirst/analytics";
-import { searchPostgres } from "@heyfirst/search-postgres";
 import react from "@astrojs/react";
+import { analytics } from "@heyfirst/analytics";
+import { postBlocks } from "@heyfirst/post-blocks";
+import { searchPostgres } from "@heyfirst/search-postgres";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, sessionDrivers } from "astro/config";
 import expressiveCode from "astro-expressive-code";
@@ -49,6 +50,7 @@ export default defineConfig({
 			toolbar: "client",
 			middleware: { outer: "./src/observability/request-span.ts" },
 			plugins: [
+				postBlocks(),
 				searchPostgres(searchOptions),
 				analytics({
 					src: "https://umami.heyfirst.co/widget.js",
