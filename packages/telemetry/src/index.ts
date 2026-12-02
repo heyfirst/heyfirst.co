@@ -1,6 +1,6 @@
 import { createLogger, type Telemetry } from "./logger.ts";
 
-const KEY = Symbol.for("heyfirst.telemetry");
+const KEY = Symbol.for("@heyfirst/telemetry");
 const holder = globalThis as { [KEY]?: Telemetry };
 
 // Shared across the preload and the bundled server so one shipper owns the queue.

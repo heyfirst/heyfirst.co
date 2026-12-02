@@ -48,7 +48,7 @@ export default defineConfig({
 			allowedOrigins: stagingOrigin ? [stagingOrigin] : [],
 			trustedProxyHeaders: ["cf-connecting-ip"],
 			toolbar: "client",
-			middleware: { outer: "./src/observability/request-span.ts" },
+			middleware: { outer: "./src/telemetry/request-span.ts" },
 			plugins: [
 				postBlocks(),
 				searchPostgres(searchOptions),

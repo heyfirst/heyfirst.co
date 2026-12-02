@@ -6,13 +6,16 @@ import {
 	TraceFlags,
 	trace,
 } from "@opentelemetry/api";
-import type { MiddlewareHandler } from "astro";
 import { log } from "./index.ts";
+import { serviceName } from "./otel.ts";
 import { queryStats } from "./query-stats.ts";
 
 const REQUEST_ID = /^[A-Za-z0-9-]{1,64}$/;
-const UNTRACED_PATHS = new Set(["/up"]);
-const CONTENT_PREFIXES = new Set(["posts", "snippets", "projects"]);
+
+export interface RequestSpanOptions {
+	contentPrefixes: readonly string[];
+	untracedPaths: readonly string[];
+}
 
 interface RequestContext {
 	request: Request;
@@ -44,13 +47,14 @@ const failSpan = (span: Span, error: unknown, route: string): void => {
 };
 
 export const tracedRequest = async (
+	{ contentPrefixes, untracedPaths }: RequestSpanOptions,
 	{ request, url, routePattern, params }: RequestContext,
 	next: () => Promise<Response>,
 ): Promise<Response> => {
-	if (UNTRACED_PATHS.has(url.pathname)) return untraced(next);
+	if (untracedPaths.includes(url.pathname)) return untraced(next);
 
 	const route = routeTemplate(routePattern);
-	const span = trace.getTracer("heyfirst-co").startSpan(`${request.method} ${route}`, {
+	const span = trace.getTracer(serviceName(process.env)).startSpan(`${request.method} ${route}`, {
 		kind: SpanKind.SERVER,
 		attributes: {
 			"http.request.method": request.method,
@@ -63,7 +67,7 @@ export const tracedRequest = async (
 	const requestId = request.headers.get("x-request-id");
 	if (requestId && REQUEST_ID.test(requestId)) span.setAttribute("app.request_id", requestId);
 	const collection = route.split("/")[1] ?? "";
-	if (CONTENT_PREFIXES.has(collection) && params.slug) {
+	if (contentPrefixes.includes(collection) && params.slug) {
 		span.setAttribute("app.content.collection", collection);
 		span.setAttribute("app.content.slug", params.slug);
 	}
@@ -86,4 +90,7 @@ export const tracedRequest = async (
 	}
 };
 
-export const onRequest: MiddlewareHandler = (ctx, next) => tracedRequest(ctx, next);
+export const createRequestSpan =
+	(options: RequestSpanOptions) =>
+	(ctx: RequestContext, next: () => Promise<Response>): Promise<Response> =>
+		tracedRequest(options, ctx, next);

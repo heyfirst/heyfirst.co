@@ -25,7 +25,7 @@ interface OtlpConfig {
 	headers: Record<string, string>;
 }
 
-const SERVICE_NAME = "heyfirst-co";
+const UNKNOWN_SERVICE = "unknown_service";
 const SQL_VERB = /^\s*(select|insert|update|delete|with)\b/i;
 const SQL_TABLE = /\b(?:from|into|update|join)\s+"?([\w.]+)"?/i;
 
@@ -38,8 +38,10 @@ export const otlpConfig = (env: Env): OtlpConfig | undefined => {
 	};
 };
 
+export const serviceName = (env: Env): string => env.OTEL_SERVICE_NAME?.trim() || UNKNOWN_SERVICE;
+
 export const resourceAttributes = (env: Env): Record<string, string> => ({
-	"service.name": SERVICE_NAME,
+	"service.name": serviceName(env),
 	"service.version": env.GIT_SHA ?? "unknown",
 	"service.instance.id": randomUUID(),
 	"deployment.environment.name": env.DEPLOYMENT_ENVIRONMENT ?? env.NODE_ENV ?? "development",

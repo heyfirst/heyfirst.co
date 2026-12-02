@@ -6,7 +6,7 @@ interface QueryStats {
 }
 
 const MAX_TRACES = 1_000;
-const KEY = Symbol.for("heyfirst.queryStats");
+const KEY = Symbol.for("@heyfirst/telemetry/query-stats");
 
 class QueryStatsProcessor implements SpanProcessor {
 	private readonly byTrace = new Map<string, QueryStats>();
