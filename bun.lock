@@ -9,6 +9,7 @@
         "@astrojs/react": "7.1.9",
         "@astrojs/rss": "4.0.19",
         "@heyfirst/analytics": "workspace:*",
+        "@heyfirst/og-image": "workspace:*",
         "@heyfirst/post-blocks": "workspace:*",
         "@heyfirst/search-postgres": "workspace:*",
         "@opentelemetry/api": "^1.10.0",
@@ -18,7 +19,6 @@
         "@opentelemetry/resources": "^3.1.1",
         "@opentelemetry/sdk-trace-base": "^2.12.0",
         "@opentelemetry/sdk-trace-node": "^2.12.0",
-        "@resvg/resvg-js": "2.6.2",
         "@tailwindcss/vite": "4.3.2",
         "astro": "7.4.12",
         "astro-expressive-code": "0.44.0",
@@ -30,7 +30,6 @@
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "reading-time": "1.5.0",
-        "satori": "0.16.2",
         "sharp": "0.34.3",
       },
       "devDependencies": {
@@ -50,6 +49,14 @@
       "version": "1.0.0",
       "peerDependencies": {
         "emdash": "*",
+      },
+    },
+    "packages/og-image": {
+      "name": "@heyfirst/og-image",
+      "version": "1.0.0",
+      "dependencies": {
+        "@resvg/resvg-js": "2.6.2",
+        "satori": "0.16.2",
       },
     },
     "packages/post-blocks": {
@@ -316,6 +323,8 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@heyfirst/analytics": ["@heyfirst/analytics@workspace:packages/analytics"],
+
+    "@heyfirst/og-image": ["@heyfirst/og-image@workspace:packages/og-image"],
 
     "@heyfirst/post-blocks": ["@heyfirst/post-blocks@workspace:packages/post-blocks"],
 
