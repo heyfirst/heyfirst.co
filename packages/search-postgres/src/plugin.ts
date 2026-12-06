@@ -105,6 +105,8 @@ async function removeEntry(
 	await attempt(ctx, "entry delete", () => deleteSearchEntry(getSearchDb(), collection, id));
 }
 
+export const PLUGIN_ID = "search-sync";
+
 export function createPlugin(options: SearchOptions) {
 	let queue: Promise<unknown> = Promise.resolve();
 	let pendingFull: Promise<boolean> | undefined;
@@ -140,7 +142,7 @@ export function createPlugin(options: SearchOptions) {
 	) => enqueue(() => syncEntry(ctx, options, event.collection, String(event.content.id)));
 
 	return definePlugin({
-		id: "search-sync",
+		id: PLUGIN_ID,
 		version: "1.1.0",
 		capabilities: ["content:read", "taxonomies:read"],
 		hooks: {

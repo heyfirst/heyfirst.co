@@ -22,7 +22,7 @@ export interface OgTheme {
 	colors: { background: string; text: string; accent: string; rule: string };
 }
 
-export function h(type: string, tw: string, ...children: OgChild[]): OgElement {
+function h(type: string, tw: string, ...children: OgChild[]): OgElement {
 	return { type, props: { tw, children: children.length === 1 ? children[0] : children } };
 }
 
