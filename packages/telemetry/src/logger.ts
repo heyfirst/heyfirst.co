@@ -1,5 +1,5 @@
 import { trace } from "@opentelemetry/api";
-import { type Env, otlpConfig, resourceAttributes } from "./otel.ts";
+import { type Env, otlpConfig, resourceAttributes, serviceName } from "./otel.ts";
 
 type Send = (url: string, init?: RequestInit) => Promise<Response>;
 type Log = (line: string) => void;
@@ -63,7 +63,7 @@ export const createLogger = (env: Env, out: Log, options: Options = {}): Telemet
 			resourceLogs: [
 				{
 					resource: { attributes: resource },
-					scopeLogs: [{ scope: { name: "heyfirst-co" }, logRecords: batch }],
+					scopeLogs: [{ scope: { name: serviceName(env) }, logRecords: batch }],
 				},
 			],
 		});

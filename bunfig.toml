@@ -1,2 +1,5 @@
 [test]
 pathIgnorePatterns = ["**/*.db.test.ts", "**/*.http.test.ts"]
+
+[install]
+linker = "hoisted"

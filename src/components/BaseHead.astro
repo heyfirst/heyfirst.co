@@ -59,16 +59,3 @@ const pageURL = new URL(Astro.url.pathname, Astro.site);
 <link href="/snippets/rss.xml" title="Snippets" rel="alternate" type="application/rss+xml" />
 
 <meta content={Astro.generator} name="generator" />
-
-{/* Umami analytics */}
-{
-	import.meta.env.PROD && (
-		<script
-			is:inline
-			defer
-			src="https://umami.heyfirst.co/widget.js"
-			data-website-id="df6c623c-e7f0-4933-8a43-1f6cb5043c9e"
-			data-domains="heyfirst.co"
-		/>
-	)
-}

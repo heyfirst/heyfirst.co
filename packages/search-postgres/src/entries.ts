@@ -4,19 +4,22 @@ import {
 	type PortableTextBlock,
 	type TaxonomyTermInfo,
 } from "emdash";
+import type { SearchCollection } from "./options";
 import type { IndexEntry } from "./resync";
 
-export const SEARCHED_COLLECTIONS = ["post", "snippet"] as const;
-
 export function toIndexEntry(
-	collection: string,
+	collection: SearchCollection,
 	item: PluginContentItem,
 	terms: Pick<TaxonomyTermInfo, "slug" | "label">[],
 ): IndexEntry | null {
 	if (item.status !== "published" || !item.slug) return null;
-	const { title, description, body, publish_date: publishDate } = item.data;
+	const { fields } = collection;
+	const title = item.data[fields.title];
+	const description = item.data[fields.description];
+	const body = item.data[fields.body];
+	const publishDate = item.data[fields.publishedAt];
 	return {
-		collection,
+		collection: collection.name,
 		entryId: item.id,
 		slug: item.slug,
 		title: String(title ?? ""),

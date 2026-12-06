@@ -1,5 +1,7 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { join } from "node:path";
+import { telemetry } from "@heyfirst/telemetry";
+import { registerShutdownTask, shutdown } from "@heyfirst/telemetry/shutdown";
 
 const root = join(import.meta.dir, "..");
 const received: string[] = [];
@@ -30,7 +32,7 @@ test("SIGTERM delivers the final span, then exits 0 within the hard timeout", as
 			"--preload",
 			"./docker-preload.ts",
 			"--preload",
-			"./src/observability/preload.ts",
+			"./packages/telemetry/src/preload.ts",
 			"-e",
 			script,
 		],
@@ -38,7 +40,11 @@ test("SIGTERM delivers the final span, then exits 0 within the hard timeout", as
 			cwd: root,
 			stdout: "pipe",
 			stderr: "inherit",
-			env: { ...process.env, OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${sink.port}` },
+			env: {
+				...process.env,
+				OTEL_SERVICE_NAME: "svc-shutdown",
+				OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${sink.port}`,
+			},
 		},
 	);
 	const reader = child.stdout.getReader();
@@ -48,6 +54,24 @@ test("SIGTERM delivers the final span, then exits 0 within the hard timeout", as
 	expect(await child.exited).toBe(0);
 	expect(performance.now() - started).toBeLessThan(3_500);
 	expect(
-		received.some((entry) => entry.startsWith("/v1/traces") && entry.includes("final-span")),
+		received.some(
+			(entry) =>
+				entry.startsWith("/v1/traces") &&
+				entry.includes("final-span") &&
+				entry.includes("svc-shutdown"),
+		),
 	).toBe(true);
+});
+
+test("registered tasks run after the flush, and one that throws does not stop the rest", async () => {
+	const order: string[] = [];
+	const flush = spyOn(telemetry, "flush").mockImplementation(async () => void order.push("flush"));
+	registerShutdownTask(async () => {
+		order.push("first");
+		throw new Error("boom");
+	});
+	registerShutdownTask(async () => void order.push("second"));
+	await shutdown();
+	flush.mockRestore();
+	expect(order).toEqual(["flush", "first", "second"]);
 });

@@ -54,6 +54,7 @@ beforeAll(async () => {
 		UPLOADS_DIR: join(outDir, "uploads"),
 		HOST: "127.0.0.1",
 		PORT: String(port),
+		OTEL_SERVICE_NAME: "svc-built",
 		OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${sink.port}`,
 	};
 	const build = Bun.spawnSync(["bun", "run", "build", "--outDir", outDir], { cwd: root, env });
@@ -65,7 +66,7 @@ beforeAll(async () => {
 			"--preload",
 			"./docker-preload.ts",
 			"--preload",
-			"./src/observability/preload.ts",
+			"./packages/telemetry/src/preload.ts",
 			join(outDir, "server/entry.mjs"),
 		],
 		{ cwd: root, env },

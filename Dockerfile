@@ -4,7 +4,8 @@ ARG BUN_VERSION=1.4.2
 
 FROM oven/bun:${BUN_VERSION}-slim AS build
 WORKDIR /app
-COPY package.json bun.lock ./
+COPY package.json bun.lock bunfig.toml ./
+COPY packages ./packages
 RUN bun install --frozen-lockfile
 COPY . .
 # EmDash bakes its configuration into the build (UPLOADS_DIR too). SITE_URL is the FINAL public origin.
@@ -16,7 +17,8 @@ RUN test -n "$SITE_URL" && bun --bun run build
 
 FROM oven/bun:${BUN_VERSION}-slim AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
+COPY package.json bun.lock bunfig.toml ./
+COPY packages ./packages
 RUN bun install --frozen-lockfile --production
 
 FROM oven/bun:${BUN_VERSION}-slim
@@ -27,10 +29,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/.emdash ./.emdash
 COPY package.json ./
+COPY packages ./packages
 COPY docker-entrypoint.sh docker-preload.ts ./
 COPY scripts/migrate.ts ./scripts/migrate.ts
-COPY src/search ./src/search
-COPY src/observability ./src/observability
 RUN mkdir -p /data/uploads /data/sessions && chown bun:bun /data/uploads /data/sessions && chmod +x docker-entrypoint.sh
 USER bun
 EXPOSE 3000
