@@ -1,4 +1,5 @@
 import { htmlCacheControl, imageCacheControl } from "@/utils/cache-policy";
+import { withTrailingSlash } from "@/utils/trailing-slash";
 import { defineMiddleware } from "astro:middleware";
 
 const SECURITY_HEADERS = {
@@ -12,7 +13,11 @@ const SECURITY_HEADERS = {
 // EmDash adds X-Frame-Options: SAMEORIGIN after this middleware unless a CSP is already set.
 const FRAME_ANCESTORS_CSP = "frame-ancestors 'none'";
 
-export const onRequest = defineMiddleware(async ({ request, url, cookies, locals }, next) => {
+export const onRequest = defineMiddleware(async ({ request, url, cookies, locals, redirect }, next) => {
+	const slashed = withTrailingSlash(url.pathname);
+	if (slashed !== url.pathname && (request.method === "GET" || request.method === "HEAD")) {
+		return redirect(`${slashed}${url.search}`, 301);
+	}
 	const response = await next();
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
 		response.headers.set(name, value);
