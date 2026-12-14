@@ -106,7 +106,7 @@ export default defineConfig({
 	adapter: node({ mode: "standalone" }),
 	security: { allowedDomains },
 	redirects: {
-		"/blog/[...slug]": { status: 301, destination: "/posts/[...slug]" },
+		"/blog/[...slug]": { status: 301, destination: "/posts/[...slug]/" },
 		"/sitemap-index.xml": { status: 301, destination: "/sitemap.xml" },
 		"/sitemap-0.xml": { status: 301, destination: "/sitemap.xml" },
 	},
