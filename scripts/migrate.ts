@@ -1,5 +1,4 @@
-import { closeSearchDb, getSearchDb } from "../src/search/resync";
-import { migrateUp } from "../src/search/migrate";
+import { closeSearchDb, getSearchDb, migrateUp } from "@heyfirst/search-postgres";
 
 try {
 	const applied = await migrateUp(getSearchDb());

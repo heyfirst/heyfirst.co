@@ -2,11 +2,16 @@ import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { registerInstrumentations } from "@opentelemetry/instrumentation";
 import { InMemorySpanExporter, type ReadableSpan } from "@opentelemetry/sdk-trace-base";
 import type { Pool } from "pg";
-import { pgInstrumentation, startTracing, type Tracing } from "../src/observability/otel.ts";
-import { queryStats } from "../src/observability/query-stats.ts";
-import { routeTemplate, tracedRequest } from "../src/observability/request-span.ts";
+import { pgInstrumentation, startTracing, type Tracing } from "../packages/telemetry/src/otel.ts";
+import { queryStats } from "../packages/telemetry/src/query-stats.ts";
+import {
+	createRequestSpan,
+	routeTemplate,
+	tracedRequest,
+} from "../packages/telemetry/src/request-span.ts";
 
 const exporter = new InMemorySpanExporter();
+const spanOptions = { contentPrefixes: ["posts"], untracedPaths: ["/up"] };
 let tracing: Tracing | undefined;
 let pool: Pool;
 let server: ReturnType<typeof Bun.serve>;
@@ -23,6 +28,7 @@ beforeAll(async () => {
 			const slug = url.pathname.split("/")[2];
 			const isPost = url.pathname.startsWith("/posts/");
 			return tracedRequest(
+				spanOptions,
 				{
 					request,
 					url,
@@ -72,6 +78,26 @@ test("root span uses the route template and carries content and query attributes
 	);
 	expect(children).toHaveLength(2);
 	expect(children[0]?.name).toBe("SELECT information_schema.tables");
+});
+
+test("content prefixes come from the options", async () => {
+	const onRequest = createRequestSpan({ contentPrefixes: ["articles"], untracedPaths: [] });
+	const collectionOf = async (collection: string): Promise<unknown> => {
+		exporter.reset();
+		const url = new URL(`http://localhost/${collection}/x`);
+		await onRequest(
+			{
+				request: new Request(url),
+				url,
+				routePattern: `/${collection}/[...slug]`,
+				params: { slug: "x" },
+			},
+			async () => new Response("ok"),
+		);
+		return rootOf(exporter.getFinishedSpans())?.attributes["app.content.collection"];
+	};
+	expect(await collectionOf("articles")).toBe("articles");
+	expect(await collectionOf("posts")).toBeUndefined();
 });
 
 test("no cookie, auth, forwarded-for or query string on any span", async () => {
@@ -135,6 +161,6 @@ test("the stats map empties once traces end", async () => {
 });
 
 test("a second module graph shares the same stats instance", async () => {
-	const copy = await import(`../src/observability/query-stats.ts?graph=${Date.now()}`);
+	const copy = await import(`../packages/telemetry/src/query-stats.ts?graph=${Date.now()}`);
 	expect(copy.queryStats).toBe(queryStats);
 });

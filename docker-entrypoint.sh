@@ -15,6 +15,8 @@ process.stdout.write(url.href);
 ')"
 export DATABASE_URL
 
+export OTEL_SERVICE_NAME="${OTEL_SERVICE_NAME:-heyfirst-co}"
+
 # The collector key arrives as one secret; the exporter wants it as a header.
 if [ -n "${HYPERDX_API_KEY:-}" ]; then
   export OTEL_EXPORTER_OTLP_HEADERS="authorization=${HYPERDX_API_KEY}"
@@ -40,4 +42,4 @@ else
 fi
 bun scripts/migrate.ts
 
-exec bun --preload ./docker-preload.ts --preload ./src/observability/preload.ts ./dist/server/entry.mjs
+exec bun --preload ./docker-preload.ts --preload ./packages/telemetry/src/preload.ts ./dist/server/entry.mjs

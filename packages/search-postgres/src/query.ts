@@ -1,4 +1,5 @@
 import { type Kysely, sql } from "kysely";
+import type { SearchOptions } from "./options";
 import type { SearchTag } from "./resync";
 
 type SearchHit = {
@@ -15,7 +16,7 @@ export type SearchResponse = {
 	tags: (SearchTag & { count: number })[];
 };
 
-type SearchOptions = { query: string; tag?: string | undefined; limit?: number };
+type SearchQuery = { query: string; tag?: string | undefined; limit?: number };
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 20;
@@ -23,11 +24,10 @@ const MAX_LIMIT = 20;
 const START_MARK = "\u0002";
 const STOP_MARK = "\u0003";
 
-const URL_PREFIX: Record<string, string> = { post: "/posts/", snippet: "/snippets/" };
-
 export async function searchEntries(
 	db: Kysely<unknown>,
-	{ query, tag, limit = DEFAULT_LIMIT }: SearchOptions,
+	{ query, tag, limit = DEFAULT_LIMIT }: SearchQuery,
+	{ collections }: SearchOptions,
 ): Promise<SearchResponse> {
 	// Postgres rejects a NUL byte in text, which would be a 500 for a request anyone can send.
 	const text = query.replaceAll("\0", "").trim();
@@ -68,11 +68,12 @@ export async function searchEntries(
 	`.execute(db);
 	const [hits, facets] = await Promise.all([hitsQuery, facetsQuery]);
 
+	const urlPrefix = new Map(collections.map(({ name, urlPrefix }) => [name, urlPrefix]));
 	return {
 		results: hits.rows.map((row) => ({
 			collection: row.collection,
 			slug: row.slug,
-			url: `${URL_PREFIX[row.collection] ?? "/"}${row.slug}/`,
+			url: `${urlPrefix.get(row.collection) ?? "/"}${row.slug}/`,
 			title: row.title,
 			excerpt: markExcerpt(row.excerpt),
 			tags: row.tags,

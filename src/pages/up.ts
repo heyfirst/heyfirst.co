@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { getDb } from "emdash/runtime";
 import { sql } from "kysely";
-import { log } from "../observability/index.ts";
+import { log } from "@heyfirst/telemetry";
 
 export const prerender = false;
 

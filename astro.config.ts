@@ -2,6 +2,9 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import node from "@astrojs/node";
 import react from "@astrojs/react";
+import { analytics } from "@heyfirst/analytics";
+import { postBlocks } from "@heyfirst/post-blocks";
+import { searchPostgres } from "@heyfirst/search-postgres";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, sessionDrivers } from "astro/config";
 import expressiveCode from "astro-expressive-code";
@@ -10,6 +13,7 @@ import webmanifest from "astro-webmanifest";
 import emdash, { local } from "emdash/astro";
 import { postgres } from "emdash/db";
 import { loadEnv } from "vite";
+import { searchOptions } from "./src/search.config";
 import { expressiveCodeOptions, siteConfig } from "./src/site.config";
 
 // Bun loads .env for itself but not for the node process that runs astro, so read it here too.
@@ -44,16 +48,16 @@ export default defineConfig({
 			allowedOrigins: stagingOrigin ? [stagingOrigin] : [],
 			trustedProxyHeaders: ["cf-connecting-ip"],
 			toolbar: "client",
-			middleware: { outer: "./src/observability/request-span.ts" },
+			middleware: { outer: "./src/telemetry/request-span.ts" },
 			plugins: [
-				{
-					id: "search-sync",
-					version: "1.0.0",
-					entrypoint: fileURLToPath(
-						new URL("./src/emdash-plugins/search-sync.ts", import.meta.url),
-					),
-					format: "native",
-				},
+				postBlocks(),
+				searchPostgres(searchOptions),
+				analytics({
+					src: "https://umami.heyfirst.co/widget.js",
+					websiteId: "df6c623c-e7f0-4933-8a43-1f6cb5043c9e",
+					domains: "heyfirst.co",
+					enabled: process.env.NODE_ENV === "production",
+				}),
 			],
 		}),
 		webmanifest({

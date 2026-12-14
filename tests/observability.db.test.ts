@@ -3,20 +3,20 @@ import { context, trace } from "@opentelemetry/api";
 import { registerInstrumentations } from "@opentelemetry/instrumentation";
 import { InMemorySpanExporter, type ReadableSpan } from "@opentelemetry/sdk-trace-base";
 import type { Pool } from "pg";
-import { createLogger } from "../src/observability/logger.ts";
+import { createLogger } from "../packages/telemetry/src/logger.ts";
 import {
 	pgInstrumentation,
 	sqlSpanName,
 	startTracing,
 	type Tracing,
-} from "../src/observability/otel.ts";
+} from "../packages/telemetry/src/otel.ts";
 
 const exporter = new InMemorySpanExporter();
 let tracing: Tracing | undefined;
 let pool: Pool;
 
 beforeAll(async () => {
-	tracing = startTracing({ GIT_SHA: "abc123" }, exporter);
+	tracing = startTracing({ GIT_SHA: "abc123", OTEL_SERVICE_NAME: "svc-a" }, exporter);
 	registerInstrumentations({ instrumentations: [pgInstrumentation()] });
 	const { Pool: PgPool } = await import("pg");
 	pool = new PgPool({ connectionString: process.env.DATABASE_URL });
@@ -118,7 +118,7 @@ test("resource carries the stable service attributes", () => {
 		trace.getTracer("test").startSpan("probe").end();
 		return exporter.getFinishedSpans();
 	})();
-	expect(span?.resource.attributes["service.name"]).toBe("heyfirst-co");
+	expect(span?.resource.attributes["service.name"]).toBe("svc-a");
 	expect(span?.resource.attributes["service.version"]).toBe("abc123");
 	expect(span?.resource.attributes["service.instance.id"]).toMatch(/^[0-9a-f-]{36}$/);
 	expect(span?.resource.attributes["deployment.environment.name"]).toBeString();
